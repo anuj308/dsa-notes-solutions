@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Beginner RHEL notes for the CSE493 practical with four hands-on topics, worked answers and a short revision plan.">
+<title>RHEL From the First Command · CSE493 Practical Notes</title>
+<style>
+:root{color-scheme:light;--ink:#1e2928;--muted:#485759;--green:#15594f;--edge:#cedbd5;--pale:#e7f2ec;--paper:#f9f8f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"Segoe UI",sans-serif}
+a{color:var(--green);text-underline-offset:.17em}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.skip{position:absolute;inset:1rem auto auto 1rem;transform:translateY(-200%);background:#fff;padding:.4rem .7rem}
+.skip:focus{transform:none}
+.shell{width:min(1100px,calc(100% - 3rem));margin-inline:auto}
+header{background:#173b35;color:#f9fcf7;border-bottom:5px solid #a9c9ac;padding:clamp(2rem,5vw,4.5rem) 0 2.5rem}
+h1,h2{font-family:Georgia,serif;line-height:1.12;letter-spacing:-.025em}
+h1{font-size:clamp(2.45rem,6.2vw,4.65rem);max-width:17ch;margin:0 0 .75rem}
+header p{color:#e5eee9;margin:0;max-width:62ch}
+.layout{display:grid;grid-template-columns:minmax(0,195px) minmax(0,1fr);gap:clamp(1.3rem,4vw,3rem);align-items:start;padding:2rem 0 3rem}
+nav{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;font-size:.9rem}
+nav h2{font:700 .95rem/1.4 system-ui,sans-serif;margin:0 0 .5rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.2rem 0;text-decoration:none}
+nav a:hover{text-decoration:underline}
+section{margin:0 0 1.25rem;padding:clamp(1rem,3vw,2rem);background:#fff;border:1px solid var(--edge);border-radius:.65rem;scroll-margin-top:1rem}
+h2{margin:0 0 .75rem;font-size:clamp(1.6rem,3.4vw,2.3rem)}
+h3,h4{line-height:1.28}
+p,ol,ul,table,dl{margin:0 0 .9rem}
+ol,ul{padding-left:1.4rem}
+li+li,dt:not(:first-child){margin-top:.4rem}
+section>:last-child,details>:last-child{margin-bottom:0}
+.plan{margin-top:1.1rem}.plan li{padding-left:.16rem}.plan input{accent-color:var(--green);margin-right:.38rem}
+.tip,.note,.chain{background:var(--pale);padding:.7rem .9rem;border-left:3px solid #80a895}
+.chain{font-weight:700}
+pre{display:block;overflow:auto;background:#1d2a28;color:#f6faf7;border-radius:.45rem;padding:.8rem .95rem;line-height:1.5;margin:.35rem 0 .8rem}
+code,kbd{font-family:Consolas,"Liberation Mono",monospace;font-size:.92em}
+:not(pre)>code,kbd{background:#eff4ee;padding:.08em .22em;border-radius:.2em;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid var(--edge);padding:.42rem .5rem;vertical-align:top}
+th{background:var(--pale)}
+details{border:1px solid var(--edge);border-radius:.45rem;padding:.55rem .75rem;margin:.55rem 0}
+details[open]>summary{margin-bottom:.6rem}
+summary{cursor:pointer;font-weight:650;color:var(--green)}
+.recall{background:#f8fbf8}
+dt{font-weight:700}
+dd{margin:0 0 .75rem}
+.answer{scroll-margin-top:1rem}
+.answer:target{outline:2px solid #80a895}
+.answer h4{margin:.8rem 0 .3rem}
+.answer .prompt{color:var(--muted)}
+.answer .reference{display:block;font-size:.88rem}
+.number{margin-right:.5em}
+.source-list{font-size:.92rem}
+@media(max-width:700px){
+.shell{width:calc(100% - 1.5rem)}
+.layout{display:block;padding-top:1rem}
+nav{position:static;max-height:none;padding:0 0 .75rem;margin-bottom:1rem;border-bottom:1px solid var(--edge)}
+nav ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(147px,1fr));gap:.1rem .5rem}
+nav li+li{margin:0}
+}
+@media print{
+body,header{background:#fff;color:#000}
+header p{color:#000}
+header{padding:0 0 .5rem}
+.shell{width:100%}
+.layout{display:block;padding:0}
+nav,.skip{display:none}
+section{padding:.6rem 0;border:0}
+h2,h3,h4,summary{break-after:avoid}
+pre{background:#f3f3f3;color:#000;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#study">Skip to notes</a>
+<header><div class="shell"><h1>RHEL from the first command</h1><p>CSE493 practical notes. Learn the basics, practice the four priority topics, then answer the worksheet and viva questions without looking.</p></div></header>
+<div class="shell layout">
+<nav aria-label="Study guide contents"><h2>Contents</h2><ol><li><a href="#start">Start here</a></li><li><a href="#terminal">1. Your first 10 minutes in the terminal</a></li><li><a href="#lvm">2. LVM</a></li><li><a href="#selinux">3. SELinux</a></li><li><a href="#firewall">4. Firewall</a></li><li><a href="#tuning">5. System tuning</a></li><li><a href="#review">6. The supporting commands in your worksheet</a></li><li><a href="#mock">7. Mock practical and viva</a></li><li><a href="#answers">Worked worksheet answers</a></li><li><a href="#book">Where to open the book</a></li></ol></nav>
+<main id="study">
+<section id="start" aria-labelledby="start-title"><h2 id="start-title">Start here</h2>
+<p>Tonight’s target is to read a task, choose the commands, and prove the result. Start with the ten-minute terminal exercise. Then practice the four topics named at the end of your worksheet. Use the worked answers when you get stuck.</p>
+<ol class="plan">
+<li><label><input type="checkbox"><strong>10 min · Terminal basics.</strong> Type the warm-up commands and explain what changed.</label></li>
+<li><label><input type="checkbox"><strong>25 min · LVM.</strong> Draw the six storage layers from memory. Create, mount and grow a volume if your VM has a spare disk.</label></li>
+<li><label><input type="checkbox"><strong>20 min · SELinux.</strong> Check the mode and apply a persistent label. Say what each of the two label commands does.</label></li>
+<li><label><input type="checkbox"><strong>15 min · Firewall.</strong> Find the interface’s zone, save a rule, reload and verify.</label></li>
+<li><label><input type="checkbox"><strong>15 min · System tuning.</strong> Select a TuneD profile and change the niceness of a practice process.</label></li>
+<li><label><input type="checkbox"><strong>15 min · Closed-notes check.</strong> Try the mock practical, then revisit one step you missed.</label></li>
+</ol>
+<p class="tip"><strong>Only 45 minutes?</strong> Spend 5 minutes on the terminal, 10 on LVM, 10 on SELinux, 8 on firewall, 7 on tuning and 5 on recall. If you catch yourself skipping ahead, finish just one cycle: <strong>read one example → type one command → explain one result</strong>. Check off a section after you can explain it.</p>
+<p>Use the RHEL lab VM for hands-on steps. If you have only this page right now, write the commands on paper and say what output would prove the task worked. Keep the book available for the exact page you need.</p></section>
+<section id="terminal" aria-labelledby="terminal-title"><h2 id="terminal-title">1. Your first 10 minutes in the terminal</h2>
+<p><strong>Linux</strong> is the kernel at the center of the operating system. <strong>RHEL</strong> (Red Hat Enterprise Linux) is a distribution that includes Linux, a shell, system tools and packages. The <strong>terminal</strong> is where you type. <strong>Bash</strong> reads and runs what you type. The text ending in <code>$</code> or <code>#</code> is the prompt. Type only the commands shown.</p>
+<p>Most commands follow <code>command option target</code>. In <code>ls -ld /etc</code>, <code>ls</code> lists, <code>-l</code> asks for details and <code>-d</code> lists the directory entry itself. <code>/</code> is the start of the filesystem, <code>~</code> is your home, <code>.</code> is here, and <code>..</code> is the parent. A path beginning with <code>/</code> is absolute. Other paths are resolved from your current directory.</p>
+<pre><code>cat /etc/os-release
+id
+mkdir -p ~/rhel-practice
+cd ~/rhel-practice
+pwd
+printf 'ready\n' &gt; report.txt
+cat report.txt
+ls -l
+man chmod</code></pre>
+<p><code>cat</code> displays a file, so the first command shows your distribution and version. <code>id</code> shows your account and groups. <code>mkdir -p</code> ensures your practice directory exists, <code>cd</code> enters it and <code>pwd</code> prints its absolute path. <code>printf</code> writes a line. <code>&gt;</code> creates or overwrites a file, while <code>&gt;&gt;</code> appends. <code>ls -l</code> shows permissions and owner. <code>man</code> opens the manual. Press <kbd>q</kbd> to leave it.</p>
+<p><strong>Root</strong> is the administrator. <code>sudo</code> runs one command with elevated permissions if your account is authorized. <code>dnf</code> installs packages. <code>systemctl</code> controls systemd services. <code>start</code> means run now, <code>enable</code> means start automatically at boot, and <code>enable --now</code> does both. <code>systemctl is-active NAME</code> and <code>systemctl is-enabled NAME</code> check those two states.</p>
+<p>To edit a file in <code>vi</code>, open it, press <kbd>i</kbd>, type the text, press <kbd>Esc</kbd>, then type <kbd>:wq</kbd> and press Enter. <kbd>:q!</kbd> exits and discards edits.</p>
+<details class="recall"><summary>Say it back · What do pwd, cd and sudo do?</summary><p><code>pwd</code> shows where I am, <code>cd</code> changes where I am, and <code>sudo</code> runs one command with privileges my account is allowed to use.</p></details></section>
+<section id="lvm" aria-labelledby="lvm-title"><h2 id="lvm-title">2. LVM · Build storage and grow it</h2>
+<p>A <strong>disk</strong> provides space. A <strong>physical volume (PV)</strong> is a disk or partition initialized for LVM. A <strong>volume group (VG)</strong> pools space from one or more PVs. A <strong>logical volume (LV)</strong> is a block device allocated from that pool. <strong>XFS</strong> organizes files on the LV. <strong>Mounting</strong> makes those files accessible at a directory such as <code>/backup</code>.</p>
+<p class="chain">Disk → PV → VG → LV → XFS → /backup</p>
+<ol>
+<li><strong>Inspect.</strong> <code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS</code> identifies the devices. Confirm the spare, empty lab disk before running <code>pvcreate</code>. <code>mkfs.xfs</code> creates a new filesystem and can erase existing data on its target.</li>
+<li><strong>Create.</strong> <code>pvcreate</code> initializes the device. <code>vgcreate</code> names the pool. <code>lvcreate -L 5G -n lvarchive ybackup</code> reserves 5 GiB and names the LV. <code>mkfs.xfs</code> formats the LV.</li>
+<li><strong>Attach now and at boot.</strong> <code>mkdir -p /backup</code> makes the mount directory. <code>blkid</code> prints the filesystem UUID. Add it to <code>/etc/fstab</code> so the mount survives a reboot, then run <code>systemctl daemon-reload</code> and <code>mount /backup</code>.</li>
+<li><strong>Grow both layers.</strong> Check free space with <code>vgs</code>, then use <code>lvextend -L +2G</code> and <code>xfs_growfs /backup</code>. The first extends the block device, the second grows the mounted filesystem. With XFS, practice increasing size.</li>
+</ol>
+<p><code>pvs</code>, <code>vgs</code> and <code>lvs</code> report their respective layers. <code>findmnt --mountpoint /backup</code> proves what is mounted there. <code>df -hT /backup</code> shows the filesystem type and capacity. If <code>lvs</code> shows the new size but <code>df</code> still shows the old size, check whether you grew the filesystem.</p>
+<p><strong>Do it.</strong> Use the complete <a href="#q9">Question 9 walkthrough</a> to build a 5 GiB LV and add 2 GiB. Then say how you would make it exactly 8 GiB. With <code>-L 8G</code> you specify the final size. With <code>-L +8G</code> you add 8 GiB.</p>
+<details class="recall"><summary>Say it back · What makes the mount survive a reboot?</summary><p>The <code>/etc/fstab</code> entry connects the filesystem UUID to <code>/backup</code>. A plain mount attaches it for the running system. An in-place XFS grow keeps the UUID, so the same entry works.</p></details></section>
+<section id="selinux" aria-labelledby="selinux-title"><h2 id="selinux-title">3. SELinux · Check the policy and fix labels</h2>
+<p>Linux file mode bits decide what the owner, group and others can do. <strong>SELinux</strong> adds a policy check based on security labels. A file can be readable by normal permissions and still be blocked for a particular service. In <code>system_u:object_r:httpd_sys_content_t:s0</code>, <code>httpd_sys_content_t</code> is the <strong>type</strong>, the part you usually work with in this lab.</p>
+<table><thead><tr><th>Mode</th><th>Effect</th></tr></thead><tbody><tr><td>Enforcing</td><td>Applies the policy and logs denials.</td></tr><tr><td>Permissive</td><td>Logs what would be denied while allowing those accesses.</td></tr><tr><td>Disabled</td><td>SELinux is inactive.</td></tr></tbody></table>
+<pre><code>getenforce
+sestatus
+sudo mkdir -p /srv/myweb
+ls -Zd /srv/myweb
+sudo semanage fcontext -a -t httpd_sys_content_t '/srv/myweb(/.*)?'
+sudo restorecon -Rv /srv/myweb
+ls -Zd /srv/myweb
+sudo ausearch -m AVC -ts recent</code></pre>
+<p><code>getenforce</code> prints the current mode and <code>sestatus</code> gives more details. <code>mkdir</code> creates the practice directory. <code>ls -Zd</code> shows its current label. <code>semanage fcontext -a -t</code> saves the expected type for the path and its contents. <code>restorecon -Rv</code> applies that rule recursively and shows changes. The second <code>ls</code> should show <code>httpd_sys_content_t</code>. <code>ausearch</code> looks for recent SELinux denial records. If <code>semanage</code> is missing, <code>sudo dnf install policycoreutils-python-utils</code> installs it.</p>
+<p><strong>Mode practice.</strong> When specifically asked on an SELinux-enabled lab VM, <code>sudo setenforce 0</code> switches the running mode to permissive and <code>sudo setenforce 1</code> switches it to enforcing. For the boot setting, edit <code>SELINUX=</code> in <code>/etc/selinux/config</code>. If the system is disabled, <code>setenforce</code> cannot enable it on the fly.</p>
+<details><summary>Practice variants · Booleans and custom ports</summary>
+<p>A <strong>boolean</strong> switches one policy allowance on or off. If the task specifically asks to allow Apache to reach a database over the network, query it with <code>getsebool httpd_can_network_connect_db</code>, use <code>sudo setsebool -P httpd_can_network_connect_db on</code>, then query it again. <code>-P</code> saves the change across boots.</p>
+<p>If Apache is separately configured to listen on a free custom TCP port such as <code>3131</code>, inspect <code>sudo semanage port -l</code>, then run <code>sudo semanage port -a -t http_port_t -p tcp 3131</code> if the port has no existing explicit assignment. The command adds the port to the allowed SELinux type for HTTP. Verify with <code>sudo semanage port -l | grep '^http_port_t'</code>. The shell pipe <code>|</code> sends the list to <code>grep</code>, which keeps the matching row. If the task also needs remote access, check the firewall rule for that port.</p>
+<p><a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/configuring-selinux-for-applications-and-services-with-non-standard-configurations_using-selinux">Red Hat · SELinux for services with custom paths and ports</a></p></details>
+<details class="recall"><summary>Say it back · Why use both semanage and restorecon?</summary><p><code>semanage fcontext</code> saves what the label should be. <code>restorecon</code> applies that expected label to the existing files. <code>chcon</code> changes the current label directly and a later relabel can replace it.</p></details></section>
+<section id="firewall" aria-labelledby="firewall-title"><h2 id="firewall-title">4. Firewall · Pick the zone, save, reload, check</h2>
+<p>A <strong>network interface</strong> connects the system to a network. A firewalld <strong>zone</strong> is a set of rules attached to interfaces or sources. A named <strong>service</strong> such as <code>https</code> bundles traffic rules. A <strong>port rule</strong> specifies the number and protocol, such as <code>514/udp</code>. Firewalld keeps a <strong>runtime</strong> configuration active now and a <strong>permanent</strong> configuration for future reloads and boots.</p>
+<pre><code>sudo firewall-cmd --get-active-zones
+zone=public
+sudo firewall-cmd --permanent --zone="$zone" --add-service=https
+sudo firewall-cmd --permanent --zone="$zone" --add-port=514/udp
+sudo firewall-cmd --permanent --zone="$zone" --remove-service=ftp
+sudo firewall-cmd --reload
+sudo firewall-cmd --zone="$zone" --list-all</code></pre>
+<p>The first command shows active zones and the interfaces in them. Set the shell variable <code>zone</code> to the zone for your interface. The three <code>--permanent</code> commands add HTTPS, open UDP 514 and remove the FTP service entry in the saved zone. <code>--reload</code> reads the saved configuration into runtime. <code>--list-all</code> should show HTTPS under services, <code>514/udp</code> under ports and FTP absent under services. Add <code>--permanent</code> to the list command to check the saved configuration as well.</p>
+<p><strong>Do it.</strong> Work through <a href="#q10">Question 10</a>. Then repeat the command sequence on paper for <code>8080/tcp</code>. A firewall allowance permits matching traffic. A process must also be listening if you expect a connection. <code>sudo ss -lntu</code> shows listening TCP and UDP sockets and numeric ports.</p>
+<details class="recall"><summary>Say it back · I added a permanent rule. Why is it missing from the current list?</summary><p>The saved rule has not been applied to runtime yet. Reload firewalld and list the same zone again.</p></details></section>
+<section id="tuning" aria-labelledby="tuning-title"><h2 id="tuning-title">5. System tuning · Profiles and process priority</h2>
+<p><strong>TuneD</strong> is a service that applies a set of performance settings as a profile. Its command-line tool is <code>tuned-adm</code>. A profile such as <code>balanced</code> is a preset. The best choice depends on what the prompt asks you to optimize.</p>
+<pre><code>sudo dnf install tuned
+sudo systemctl enable --now tuned
+tuned-adm list
+tuned-adm recommend
+sudo tuned-adm profile balanced
+tuned-adm active
+sudo tuned-adm verify</code></pre>
+<p><code>dnf install</code> installs the package if needed. <code>enable --now</code> starts TuneD and enables it at boot. <code>list</code> shows available profiles, <code>recommend</code> suggests a profile for this machine, <code>profile balanced</code> applies the example, <code>active</code> names the current profile and <code>verify</code> checks whether the live settings match it.</p>
+<p><strong>Process priority.</strong> A process is a running program with a process ID (PID). For normal scheduling, the niceness value ranges from <code>-20</code> to <code>19</code>. A higher number gives the process less scheduling preference when it competes for CPU. <code>nice</code> adjusts niceness at launch. <code>renice</code> sets a new value on a running process. Lowering an existing niceness value usually requires elevated privileges.</p>
+<pre><code>nice -n 5 sleep 180 &amp;
+pid=$!
+ps -o pid,ni,comm -p "$pid"
+renice -n 10 -p "$pid"
+ps -o pid,ni,comm -p "$pid"
+kill "$pid"</code></pre>
+<p><code>sleep 180</code> is a harmless practice process. <code>&amp;</code> runs it in the background, and <code>$!</code> captures its PID. <code>ps</code> shows that PID, the <code>NI</code> value and command name. <code>renice</code> sets niceness to 10 for that PID. The second <code>ps</code> verifies the change. <code>kill</code> ends the practice process. If the first value differs from 5, check the shell’s starting niceness: <code>nice -n 5</code> is a relative adjustment.</p>
+<details><summary>Optional variant · A single persistent kernel setting</summary><p><code>sysctl vm.swappiness</code> reads one parameter. If the task asks for an example value of 10, put <code>vm.swappiness = 10</code> in <code>/etc/sysctl.d/99-lab.conf</code>, load it with <code>sudo sysctl -p /etc/sysctl.d/99-lab.conf</code>, then read it again. The file supplies the boot-time setting, and <code>-p</code> applies the file now. This is a separate exercise from selecting a profile.</p></details>
+<details class="recall"><summary>Say it back · What is the difference between TuneD and renice?</summary><p>TuneD applies a system profile. <code>renice</code> changes the niceness of a specific running process.</p></details></section>
+<section id="review" aria-labelledby="review-title"><h2 id="review-title">6. The supporting commands in your worksheet</h2>
+<p>Read this once after the four main topics. Use the worked questions below when you need the full command sequence.</p>
+<dl class="mini">
+<dt>Users, groups and permissions</dt><dd>Every file has an owner, a group and permissions for everyone else. In <code>640</code>, <code>6 = 4 + 2</code> gives the owner read/write, <code>4</code> gives the group read and <code>0</code> gives others nothing. On a directory, execute means you can traverse it. <code>chmod 2770</code> gives owner and group full access and makes new entries inherit the directory’s group. <code>usermod -aG</code> appends a supplementary group. <code>/etc/passwd</code> stores account details and <code>/etc/shadow</code> stores protected password hashes. <code>visudo</code> checks sudo policy syntax before saving.</dd>
+<dt>Networking</dt><dd>The MAC identifies a network interface at the link layer. The IP identifies it for network routing. <code>/24</code> gives the IPv4 network prefix. A gateway forwards packets to other networks. DNS turns names into addresses. Use <code>ip addr</code> for addresses, <code>ip -4 route</code> for routes and <code>ping -c 5</code> for five probes. <code>nmcli connection add</code> saves a profile and <code>nmcli connection up</code> activates it. <code>hostnamectl</code> sets and checks the machine name.</dd>
+<dt>Archives and Bash</dt><dd>For <code>tar</code>, <code>c</code> creates, <code>t</code> lists and <code>x</code> extracts. <code>z</code> selects gzip, <code>f</code> takes the archive name and <code>-C</code> chooses the directory for the operation. In Bash, <code>$#</code> counts arguments, <code>$1</code> is the first argument and <code>$?</code> is the last exit status. By convention, <code>0</code> means success and nonzero means failure. Quote directory variables like <code>"$dir"</code> so spaces stay part of the pathname.</dd>
+<dt>Files, packages and logs</dt><dd><code>find /etc -name lab.conf</code> searches by filename. <code>ln -s TARGET LINK</code> makes a link that refers to a path. <code>dnf search httpd</code> searches available packages, <code>sudo dnf install httpd</code> installs and <code>rpm -q httpd</code> checks whether it is installed. <code>systemctl status firewalld</code> shows service state. <code>sudo journalctl -u firewalld -b</code> checks that service’s journal for this boot.</dd>
+<dt>Partitions, mounts and swap</dt><dd>A partition usually appears as a child of a disk in <code>lsblk</code>. An existing XFS filesystem on a partition can be attached with <code>sudo mount DEVICE DIRECTORY</code> and detached with <code>sudo umount DIRECTORY</code>. Run <code>findmnt</code> to verify. Swap lets the kernel move some inactive memory pages to storage. <code>swapon --show</code> checks active swap. In <code>/etc/fstab</code>, a swap entry uses <code>none</code> for the mount point and <code>swap</code> for the type.</dd>
+</dl></section>
+<section id="mock" aria-labelledby="mock-title"><h2 id="mock-title">7. Mock practical and viva</h2>
+<p>Try the questions with the answers closed. Say <strong>what I checked, what I changed, and what proves it worked</strong>. If you forget a flag, start by naming the correct tool and the result you expect.</p>
+<details class="recall"><summary>LVM · The LV is 7 GiB, but df still shows about 5 GiB. What now?</summary><p>Check the mount with <code>findmnt --mountpoint /backup</code>. Grow the mounted XFS filesystem with <code>sudo xfs_growfs /backup</code>. Verify with <code>df -hT /backup</code> and compare with <code>sudo lvs</code>.</p></details>
+<details class="recall"><summary>SELinux · Apache can read normal web files but gets denied for /srv/myweb. What do you check?</summary><p>Check normal permissions, <code>getenforce</code>, the type from <code>ls -Zd /srv/myweb</code> and recent AVC records. If the type is wrong, add the expected rule with <code>semanage fcontext</code>, apply it with <code>restorecon</code>, then check the label and retry.</p></details>
+<details class="recall"><summary>Firewall · The active interface is in internal. Add 8080/tcp persistently and verify.</summary><p><code>sudo firewall-cmd --permanent --zone=internal --add-port=8080/tcp</code>, then <code>sudo firewall-cmd --reload</code>. Check with <code>sudo firewall-cmd --zone=internal --query-port=8080/tcp</code> and expect <code>yes</code>.</p></details>
+<details class="recall"><summary>Tuning · The task asks for the recommended TuneD profile. What are the steps?</summary><p>Ensure <code>tuned</code> is running, read the name with <code>tuned-adm recommend</code>, apply that name with <code>sudo tuned-adm profile PROFILE</code>, then use <code>tuned-adm active</code> and <code>sudo tuned-adm verify</code>.</p></details>
+<details class="recall"><summary>Rapid viva · Name the file or tool for each task.</summary><p>Password hashes → <code>/etc/shadow</code>. Persistent mounts → <code>/etc/fstab</code>. Check syntax when editing sudo access → <code>visudo</code>. Preserve existing groups while adding one → <code>usermod -aG</code>. Check the number of script arguments → <code>$#</code>.</p></details>
+<p class="tip"><strong>Before the practical.</strong> Spend five minutes recalling the four workflows without reading. If one is missing, open that section and repeat just that example.</p></section>
+<section id="answers" aria-labelledby="answers-title">
+<h2 id="answers-title">8. All ten worked worksheet answers</h2>
+<p>Open one question at a time. For the unfinished log question, the worked script counts lines. The storage question leaves the growth size open, so the walkthrough adds 2 GiB.</p>
+<details class="answer" id="q1"><summary><span class="number">Q1</span>Current user and password storage</summary>
+  <p class="prompt">Show the current username, UID, primary GID and supplementary groups. Name the file that stores password hashes.</p>
+  <div class="note">Local password hashes and password-aging information are stored in <code>/etc/shadow</code>. These are one-way hashes. Access is restricted to privileged processes and administrators because anyone who obtains the hashes can try password guesses offline.</div>
+  <ol class="steps">
+    <li>
+      <h4>Show the current identity</h4>
+      <pre><code>id</code></pre>
+      <div class="explanation"><p><code>uid=</code> shows the numeric user ID and username. <code>gid=</code> shows the primary group ID and name. <code>groups=</code> lists group memberships, including the primary group. Entries beyond the primary group are supplementary groups. Run this as the user you want to inspect.</p></div>
+    </li>
+<li>
+      <h4>Read just the username when asked</h4>
+      <pre><code>id -un</code></pre>
+      <div class="explanation"><p><code>-u</code> selects the user ID and <code>-n</code> displays its name.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q2"><summary><span class="number">Q2</span>Create, set a password and delete a user</summary>
+  <p class="prompt">Create labuser with /bin/bash and /home/labuser, set the password, then remove the account and home directory.</p>
+  <div class="note">Use <code>userdel -r</code> after verifying the disposable lab account. It deletes the home directory and its contents.</div>
+  <ol class="steps">
+    <li>
+      <h4>Create the account</h4>
+      <pre><code>sudo useradd -m -d /home/labuser -s /bin/bash labuser</code></pre>
+      <div class="explanation"><p><code>-m</code> creates the home directory, <code>-d</code> sets its path and <code>-s</code> sets the login shell.</p></div>
+    </li>
+<li>
+      <h4>Set the password</h4>
+      <pre><code>sudo passwd labuser</code></pre>
+      <div class="explanation"><p>Prompts you to enter the new password twice. Characters are hidden while you type.</p></div>
+    </li>
+<li>
+      <h4>Check the account before removing it</h4>
+      <pre><code>getent passwd labuser
+ls -ld /home/labuser</code></pre>
+      <div class="explanation"><p><code>getent passwd</code> shows the account entry with the home and shell in the last two fields. <code>ls -ld</code> displays the home directory itself.</p></div>
+    </li>
+<li>
+      <h4>Delete the lab account and verify</h4>
+      <pre><code>sudo userdel -r labuser
+getent passwd labuser
+test ! -e /home/labuser &amp;&amp; echo &quot;Home removed&quot;</code></pre>
+      <div class="explanation"><p><code>userdel -r</code> removes the local account, its home directory and its mail spool if present. <code>getent</code> should return no entry. <code>test ! -e</code> checks that the home path is gone, and <code>&amp;&amp;</code> prints the message only when that check succeeds.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q3"><summary><span class="number">Q3</span>Translate file permissions</summary>
+  <p class="prompt">Read -rw-r------ and set the equivalent numeric mode on report.txt.</p>
+  <div class="note">The first <code>-</code> marks a regular file. The next three groups are <code>rw-</code> for the owner (read and write), <code>r--</code> for the group (read only), and <code>---</code> for others (no access). Read is 4, write is 2 and execute is 1, so the digits are 6, 4 and 0.</div>
+  <ol class="steps">
+    <li>
+      <h4>Set and verify the mode</h4>
+      <pre><code>chmod 640 report.txt
+stat -c '%A %a %n' report.txt</code></pre>
+      <div class="explanation"><p><code>chmod 640</code> sets the mode. <code>stat -c</code> prints symbolic permissions (<code>%A</code>), octal permissions (<code>%a</code>) and filename (<code>%n</code>). Expect <code>-rw-r------ 640 report.txt</code>.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q4"><summary><span class="number">Q4</span>MAC, IP, ping and routes</summary>
+  <p class="prompt">Inspect ens160, send five ICMP echo requests to 10.10.10.1 and show the IPv4 routing table.</p>
+  
+  <ol class="steps">
+    <li>
+      <h4>Read the interface addresses</h4>
+      <pre><code>ip addr show dev ens160</code></pre>
+      <div class="explanation"><p><code>dev ens160</code> limits the output to that interface. Look for <code>link/ether</code> for the MAC, <code>inet</code> for IPv4 and <code>inet6</code> for IPv6.</p></div>
+    </li>
+<li>
+      <h4>Send five echo requests</h4>
+      <pre><code>ping -4 -c 5 10.10.10.1</code></pre>
+      <div class="explanation"><p><code>-4</code> uses IPv4 and <code>-c 5</code> sends five requests. Check the transmitted, received and packet-loss totals.</p></div>
+    </li>
+<li>
+      <h4>Show the current IPv4 routes</h4>
+      <pre><code>ip -4 route show</code></pre>
+      <div class="explanation"><p>Displays the main IPv4 routing table. <code>default via</code> identifies a default gateway if one is configured.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q5"><summary><span class="number">Q5</span>Create, list and extract a tar archive</summary>
+  <p class="prompt">Archive /var/log/myapp with gzip, list the members, then restore to /opt/restore.</p>
+  
+  <ol class="steps">
+    <li>
+      <h4>Create the compressed archive</h4>
+      <pre><code>sudo tar -czf logs_backup.tar.gz -C /var/log myapp</code></pre>
+      <div class="explanation"><p><code>-c</code> creates, <code>-z</code> uses gzip and <code>-f</code> names the archive. <code>-C /var/log</code> makes the stored path relative, so entries start with <code>myapp/</code>. The archive is saved in the current working directory.</p></div>
+    </li>
+<li>
+      <h4>List the contents</h4>
+      <pre><code>sudo tar -tzf logs_backup.tar.gz</code></pre>
+      <div class="explanation"><p><code>-t</code> lists members. Together with <code>-z</code> and <code>-f</code>, it reads the named gzip archive without extracting files.</p></div>
+    </li>
+<li>
+      <h4>Create the destination, extract and verify</h4>
+      <pre><code>sudo mkdir -p /opt/restore
+sudo tar -xzf logs_backup.tar.gz -C /opt/restore
+sudo ls -l /opt/restore/myapp</code></pre>
+      <div class="explanation"><p><code>mkdir -p</code> creates any missing directories and accepts an existing destination. <code>-x</code> extracts. <code>-C</code> chooses the destination, so the files appear under <code>/opt/restore/myapp</code>. <code>ls -l</code> displays the restored contents with details.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q6"><summary><span class="number">Q6</span>Group membership and setgid</summary>
+  <p class="prompt">Create testers, append neha to it, and configure /testing as a shared group directory.</p>
+  <div class="note">Setgid makes new files and subdirectories inherit the directory’s group. The creator’s umask still affects permissions on new files.</div>
+  <ol class="steps">
+    <li>
+      <h4>Create the group, append membership and verify</h4>
+      <pre><code>sudo groupadd testers
+sudo usermod -aG testers neha
+id neha</code></pre>
+      <div class="explanation"><p><code>groupadd</code> creates the group. <code>-G</code> names a supplementary group and <code>-a</code> appends it while preserving existing memberships. <code>id neha</code> should show <code>testers</code>. Neha should start a fresh login session to pick up the change.</p></div>
+    </li>
+<li>
+      <h4>Set the directory group and mode</h4>
+      <pre><code>sudo mkdir -p /testing
+sudo chgrp testers /testing
+sudo chmod 2770 /testing
+ls -ld /testing</code></pre>
+      <div class="explanation"><p><code>mkdir -p</code> ensures the directory exists. <code>chgrp</code> assigns its group. In <code>2770</code>, <code>2</code> sets setgid, the two <code>7</code>s give the owner and group <code>rwx</code>, and <code>0</code> gives others no access. Look for <code>drwxrws---</code> and group <code>testers</code>.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q7"><summary><span class="number">Q7</span>Static IPv4 and persistent hostname</summary>
+  <p class="prompt">Configure inet on ens160 with 172.16.20.25/24, gateway 172.16.20.1 and DNS 1.1.1.1.</p>
+  
+  <ol class="steps">
+    <li>
+      <h4>Create the NetworkManager profile</h4>
+      <pre><code>sudo nmcli connection add type ethernet con-name inet ifname ens160 \
+  ipv4.method manual ipv4.addresses 172.16.20.25/24 \
+  ipv4.gateway 172.16.20.1 ipv4.dns 1.1.1.1</code></pre>
+      <div class="explanation"><p><code>type ethernet</code> selects a wired profile, <code>con-name</code> names it and <code>ifname</code> binds it to the NIC. <code>manual</code> selects static IPv4. The other settings supply the address and subnet prefix, the gateway and the DNS resolver.</p></div>
+    </li>
+<li>
+      <h4>Activate and verify</h4>
+      <pre><code>sudo nmcli connection up inet
+nmcli connection show inet
+nmcli device show ens160
+ip -4 route show</code></pre>
+      <div class="explanation"><p><code>connection up</code> applies the saved profile. <code>connection show</code> displays saved settings, <code>device show</code> displays current device details and <code>ip -4 route show</code> checks the live route. Look for the requested address, gateway and DNS. If you are connected over SSH through this interface, use the VM console to change its IP.</p></div>
+    </li>
+<li>
+      <h4>Set and check the hostname</h4>
+      <pre><code>sudo hostnamectl set-hostname labserver.example.command
+hostnamectl --static</code></pre>
+      <div class="explanation"><p><code>set-hostname</code> sets the persistent static name in <code>/etc/hostname</code>. <code>--static</code> displays that saved name. Expect <code>labserver.example.command</code>, exactly as written in the worksheet.</p></div>
+    </li>
+  </ol>
+  <a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/assembly_configuring-and-managing-network-access_configuring-basic-system-settings">RHEL 9 · Configure an Ethernet connection with nmcli</a>
+<a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_and_managing_networking/assembly_changing-a-hostname_configuring-and-managing-networking">RHEL 9 · Change the hostname</a>
+</details>
+<details class="answer" id="q8"><summary><span class="number">Q8</span>Bash log report</summary>
+  <p class="prompt">Accept a directory argument, fail with a nonzero status if it is missing, and process each .log file using a for loop.</p>
+  <div class="note">The worksheet ends before specifying the action for each log. This example prints the filename and line count. Use the operation your examiner specifies in the loop body.</div>
+  <ol class="steps">
+    <li>
+      <h4>Open the script in an editor</h4>
+      <pre><code>vi file_report.sh</code></pre>
+      <div class="explanation"><p>Opens or creates the script. In Vi, press <kbd>i</kbd> to insert the code below, then press <kbd>Esc</kbd> and type <kbd>:wq</kbd> to save and exit.</p></div>
+    </li>
+<li>
+      <h4>Write the script</h4>
+      <pre><code>#!/bin/bash
+if [[ $# -ne 1 ]]; then
+    printf 'Usage: %s DIRECTORY\n' &quot;$0&quot; &gt;&amp;2
+    exit 1
+fi
+
+dir=$1
+if [[ ! -d &quot;$dir&quot; ]]; then
+    printf 'Error: not a directory: %s\n' &quot;$dir&quot; &gt;&amp;2
+    exit 1
+fi
+
+shopt -s nullglob dotglob
+for file in &quot;$dir&quot;/*.log; do
+    [[ -f &quot;$file&quot; ]] || continue
+    lines=$(wc -l &lt; &quot;$file&quot;) || exit 1
+    printf '%s: %s lines\n' &quot;$file&quot; &quot;$lines&quot;
+done</code></pre>
+      <div class="explanation"><ul><li><code>#!/bin/bash</code> selects Bash. <code>$#</code> is the argument count and <code>-ne 1</code> requires exactly one argument. The first <code>printf</code> shows usage with the script name (<code>$0</code>), <code>&gt;&amp;2</code> sends errors to standard error and <code>exit 1</code> signals failure.</li><li><code>dir=$1</code> stores the first argument. <code>! -d</code> detects a path that is missing or is not a directory.</li><li><code>shopt -s nullglob dotglob</code> makes a pattern with zero matches expand to nothing and includes hidden <code>.log</code> files. The <code>for</code> loop visits each match. Quoting <code>&quot;$dir&quot;</code> preserves spaces while leaving <code>*.log</code> free to expand.</li><li><code>[[ -f ... ]] || continue</code> skips nonregular entries. <code>wc -l</code> counts newline characters, <code>&lt;</code> feeds it the file and <code>$(...)</code> captures the result. <code>|| exit 1</code> signals a failed read, and the last <code>printf</code> prints the filename and count.</li></ul></div>
+    </li>
+<li>
+      <h4>Check syntax and exercise both paths</h4>
+      <pre><code>bash -n file_report.sh
+chmod u+x file_report.sh
+./file_report.sh /var/log/myapp
+./file_report.sh
+echo &quot;$?&quot;</code></pre>
+      <div class="explanation"><p><code>bash -n</code> checks syntax. <code>chmod u+x</code> gives the owner execute permission. Run with a readable log directory to see the report. Run with no argument to see the usage message. <code>$?</code> is the previous command’s exit status and should be <code>1</code> after the missing-argument test.</p></div>
+    </li>
+  </ol>
+  
+</details>
+<details class="answer" id="q9"><summary><span class="number">Q9</span>LVM, XFS and a persistent mount</summary>
+  <p class="prompt">Use the new 12 GB disk to create ybackup/lvarchive at 5 GiB, mount it at /backup and grow it later.</p>
+  <div class="note">The worksheet gives no growth amount. The example adds 2 GiB. If the examiner says “grow to 7 GiB,” use <code>-L 7G</code>. For an increment, keep the plus sign.</div>
+  <ol class="steps">
+    <li>
+      <h4>Identify the new disk</h4>
+      <pre><code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS</code></pre>
+      <div class="explanation"><p>Shows device names, sizes, types, detected filesystems and mount points. The worksheet’s <code>/sr/sdb</code> appears to mean <code>/dev/sdb</code>. Confirm the correct empty lab disk before initializing it.</p></div>
+    </li>
+<li>
+      <h4>Create the physical volume, group and logical volume</h4>
+      <pre><code>sudo pvcreate /dev/sdb
+sudo vgcreate ybackup /dev/sdb
+sudo lvcreate -L 5G -n lvarchive ybackup
+sudo lvs</code></pre>
+      <div class="explanation"><p><code>pvcreate</code> initializes the disk for LVM. <code>vgcreate</code> pools it in <code>ybackup</code>. <code>lvcreate</code> allocates a logical volume of size <code>5G</code> and name <code>lvarchive</code>. <code>lvs</code> displays its size and group.</p></div>
+    </li>
+<li>
+      <h4>Format the new LV and get the filesystem UUID</h4>
+      <pre><code>sudo mkfs.xfs /dev/ybackup/lvarchive
+sudo mkdir -p /backup
+sudo blkid /dev/ybackup/lvarchive
+sudo vi /etc/fstab</code></pre>
+      <div class="explanation"><p><code>mkfs.xfs</code> creates the XFS filesystem on the new LV and destroys any previous filesystem there. <code>mkdir -p</code> prepares the mount point. <code>blkid</code> shows the filesystem UUID. <code>vi</code> opens the persistent mount configuration.</p></div>
+    </li>
+<li>
+      <h4>Add one entry to /etc/fstab</h4>
+      <pre><code>UUID=YOUR-XFS-UUID  /backup  xfs  defaults  0  0</code></pre>
+      <div class="explanation"><p>Replace <code>YOUR-XFS-UUID</code> with the value printed by <code>blkid</code>, without quotes. The fields identify the filesystem, mount point, type and options. The first <code>0</code> disables the dump flag and the second <code>0</code> skips boot-time <code>fsck</code> for this entry. Leave one entry for <code>/backup</code>.</p></div>
+    </li>
+<li>
+      <h4>Load the configuration, mount and verify</h4>
+      <pre><code>sudo systemctl daemon-reload
+sudo mount /backup
+findmnt --mountpoint /backup
+df -hT /backup</code></pre>
+      <div class="explanation"><p><code>daemon-reload</code> regenerates systemd mount information from <code>/etc/fstab</code>. <code>mount /backup</code> uses that entry. <code>findmnt</code> confirms the exact mount point, source and XFS type. <code>df -hT</code> shows the mounted filesystem’s type and human-readable capacity.</p></div>
+    </li>
+<li>
+      <h4>Grow the LV and the mounted XFS filesystem</h4>
+      <pre><code>sudo vgs -o vg_name,vg_free ybackup
+sudo lvextend -L +2G /dev/ybackup/lvarchive
+sudo xfs_growfs /backup
+sudo lvs
+df -hT /backup</code></pre>
+      <div class="explanation"><p><code>vgs</code> checks free space in the volume group. <code>lvextend -L +2G</code> adds 2 GiB to the LV, for a total of 7 GiB. <code>xfs_growfs</code> expands the mounted filesystem to fill the LV. <code>lvs</code> checks the block device size and <code>df</code> checks filesystem capacity. Growth keeps the filesystem UUID, so the same <code>/etc/fstab</code> entry applies.</p></div>
+    </li>
+  </ol>
+  <a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_and_managing_logical_volumes/basic-logical-volume-management_configuring-and-managing-logical-volumes">RHEL 9 · Manage and extend logical volumes</a>
+<a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/managing_file_systems/managing_file_systems#assembly_persistently-mounting-file-systems_managing-file-systems">RHEL 9 · Persistently mount filesystems</a>
+</details>
+<details class="answer" id="q10"><summary><span class="number">Q10</span>Firewall rules and sudo access</summary>
+  <p class="prompt">Find the active zone, allow HTTPS and UDP 514, remove FTP, reload and verify. Then configure neha’s administrative access.</p>
+  
+  <ol class="steps">
+    <li>
+      <h4>Find the relevant zone</h4>
+      <pre><code>sudo firewall-cmd --state
+sudo firewall-cmd --get-active-zones</code></pre>
+      <div class="explanation"><p><code>--state</code> checks that firewalld is running. <code>--get-active-zones</code> lists active zones and their interfaces or sources. Use the zone for the target interface. The example uses <code>public</code>. If the daemon is inactive on the lab VM, <code>sudo systemctl enable --now firewalld</code> starts it and enables it at boot.</p></div>
+    </li>
+<li>
+      <h4>Make the three changes persistent</h4>
+      <pre><code>zone=public
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --add-service=https
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --add-port=514/udp
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --remove-service=ftp</code></pre>
+      <div class="explanation"><p><code>zone=public</code> sets a shell variable. Replace <code>public</code> with the zone you found. <code>--permanent</code> writes saved rules. <code>--add-service=https</code> allows the named service, <code>--add-port=514/udp</code> adds the specified UDP port and <code>--remove-service=ftp</code> removes the named FTP rule if configured.</p></div>
+    </li>
+<li>
+      <h4>Reload and verify runtime and saved rules</h4>
+      <pre><code>sudo firewall-cmd --reload
+sudo firewall-cmd --zone=&quot;$zone&quot; --list-all
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --list-all</code></pre>
+      <div class="explanation"><p><code>--reload</code> loads saved rules into runtime. The two <code>--list-all</code> commands show active and saved settings. Look for <code>https</code> under services, <code>514/udp</code> under ports and no <code>ftp</code> entry under services.</p></div>
+    </li>
+<li>
+      <h4>Open a sudoers drop-in with syntax checking</h4>
+      <pre><code>sudo visudo -f /etc/sudoers.d/neha</code></pre>
+      <div class="explanation"><p><code>visudo</code> locks the file for editing and checks its syntax before saving. <code>-f</code> selects the drop-in file.</p></div>
+    </li>
+<li>
+      <h4>Add this line in the editor</h4>
+      <pre><code>neha ALL=(ALL) ALL</code></pre>
+      <div class="explanation"><p>The first <code>ALL</code> is the host list. <code>(ALL)</code> allows running as any user, including root. The final <code>ALL</code> permits any command. This example assumes general administrator access. If the prompt names a single allowed command, replace the final field with that command’s absolute path.</p></div>
+    </li>
+<li>
+      <h4>Verify Neha’s privileges</h4>
+      <pre><code>sudo visudo -c
+sudo -l -U neha</code></pre>
+      <div class="explanation"><p><code>visudo -c</code> validates the sudoers configuration. <code>sudo -l -U neha</code> lists Neha’s permitted commands. Expect <code>(ALL) ALL</code> for the rule above.</p></div>
+    </li>
+  </ol>
+  <a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_firewalls_and_packet_filters/index">RHEL 9 · Configure firewalld</a>
+<a class="reference" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-sudo-access_configuring-basic-system-settings">RHEL 9 · Manage sudo access</a>
+</details>
+</section>
+<section id="book" aria-labelledby="book-title">
+<h2 id="book-title">Where to open the book</h2>
+<p>The folder’s Asghar Ghori RHCSA 10 guide is 781 PDF pages. The links below jump to the PDF viewer’s page number. Read one section when you need a second explanation, then return to the lab.</p>
+<ul class="source-list">
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=98">Essential system commands · PDF page 98</a></li>
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=471">System tuning · PDF page 471</a></li>
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=493">LVM concepts · PDF page 493</a></li>
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=537">Mount and resize XFS on LVM · PDF pages 537–540</a></li>
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=663">Firewall zones and commands · PDF pages 663–668</a></li>
+<li><a href="_OceanofPDF.com_RHCSA_Red_Hat_Enterprise_Linux_10_Training_and_Exam_Preparation_Guide_EX200_Fourth_Edition_-_Asghar_Ghori.pdf#page=695">SELinux administration and exercises · PDF pages 695–706</a></li>
+</ul>
+<p class="source-list">The ten tasks and the four-topic priority come from <a href="impetpquestion.txt">your practical worksheet</a>. The <a href="frmCourseSyllabusIPDownload.pdf#page=2">CSE493 syllabus</a> also specifies process scheduling, SELinux booleans and SELinux port labels. The <a href="linuxppt1/RHEL_Scenario_Based_Test_Single_Slide.pdf">class scenario</a> provides extra practice in networking, packages, file links and mounting. The <a href="linuxppt1/ca2classexecution.txt">class command notes</a> show how partitions and swap fit into that storage practice.</p>
+</section>
+</main>
+</div>
+<script>
+function revealAnswer() {
+  const target = document.getElementById(window.location.hash.slice(1));
+  if (target?.matches('details.answer')) target.open = true;
+}
+window.addEventListener('hashchange', revealAnswer);
+revealAnswer();
+let closedForPrint = [];
+window.addEventListener('beforeprint', () => {
+  closedForPrint = [...document.querySelectorAll('details:not([open])')];
+  closedForPrint.forEach(item => { item.open = true; });
+});
+window.addEventListener('afterprint', () => closedForPrint.forEach(item => { item.open = false; }));
+</script>
+</body>
+</html>

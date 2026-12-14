@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CA-3 Linux Quick Revision</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182438;font:16px/1.5 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:16px}header{background:#142b45;color:white;padding:24px 16px}header div{max-width:850px;margin:auto}h1{font-size:1.65rem;margin:0}h2{scroll-margin-top:100px;font-size:1.4rem}nav{position:sticky;top:0;background:#fff;z-index:3;display:flex;gap:6px;overflow:auto;padding:10px;border-bottom:1px solid #ddd}nav a,button{white-space:nowrap;border:1px solid #b8c7d8;border-radius:8px;padding:10px;color:#17446c;background:white;text-decoration:none;font:inherit;cursor:pointer}article{background:white;border:1px solid #dce3eb;border-radius:12px;padding:14px;margin:12px 0}h3{margin:0;font-size:1.05rem}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}pre{background:#142438;color:#f1f5fa;padding:13px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 ui-monospace,monospace}p{margin:8px 0}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}small{color:#52657a}.warn{border-left:4px solid #b76a13;padding:10px;background:#fff7e8} @media print{nav,button,input{display:none}article{break-inside:avoid}pre{color:black;background:#eee}header{color:black;background:white}}</style><header><div><h1>CA-3 · Linux practical</h1><p>Four topics • command-first revision • RHEL</p></div></header><nav><a href="#s0">SELinux</a><a href="#s1">Firewall</a><a href="#s2">LVM</a><a href="#s3">System tuning</a></nav><main><p class="warn">Run commands individually, not as one script. Examples assume a lab VM and sudo access. Never format an existing disk or rerun creation steps on your completed LVM.</p><p id="progress"></p><button onclick="print()">Print / PDF</button><h2 id="s0">1. SELinux</h2><article><div class="bar"><h3><label><input type="checkbox" data-id="1"> Status and modes</label></h3><button onclick="copy(this)">Copy</button></div><pre>getenforce
+sestatus
+sudo setenforce 0
+getenforce
+sudo setenforce 1</pre><p>0 = permissive; 1 = enforcing. Temporary changes. Return to enforcing after practice.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="2"> Persistent mode</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo nano /etc/selinux/config
+# Set SELINUX=enforcing
+cat /etc/selinux/config</pre><p>Boot configuration; reboot only if needed. setenforce cannot enable disabled SELinux.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="3"> Inspect contexts</label></h3><button onclick="copy(this)">Copy</button></div><pre>ls -Z /etc/passwd
+ls -Zd /srv
+ps -eZ
+id -Z</pre><p>Context = user:role:type:level. -d shows directory itself.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="4"> Temporary label</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo mkdir -p /srv/myweb
+sudo touch /srv/myweb/index.html
+sudo chcon -R -t httpd_sys_content_t /srv/myweb
+ls -Zd /srv/myweb
+sudo restorecon -Rv /srv/myweb</pre><p>-R recursive; -t type; -v verbose. chcon can be overwritten by relabeling.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="5"> Permanent label</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo dnf install policycoreutils-python-utils
+sudo semanage fcontext -a -t httpd_sys_content_t &#x27;/srv/myweb(/.*)?&#x27;
+sudo restorecon -Rv /srv/myweb
+ls -Zd /srv/myweb
+ls -Z /srv/myweb
+matchpathcon -V /srv/myweb</pre><p>semanage saves expected label; restorecon applies it. Use -m instead of -a if exact rule exists.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="6"> List, modify, delete labels</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo semanage fcontext -l -C
+sudo semanage fcontext -m -t httpd_sys_rw_content_t &#x27;/srv/myweb(/.*)?&#x27;
+sudo restorecon -Rv /srv/myweb
+# Cleanup only your own rule:
+sudo semanage fcontext -d &#x27;/srv/myweb(/.*)?&#x27;
+sudo restorecon -Rv /srv/myweb</pre><p>-a add, -m modify, -d delete, -l list, -C local customizations. RW type only when needed.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="7"> Booleans</label></h3><button onclick="copy(this)">Copy</button></div><pre>getsebool -a | grep httpd
+sudo semanage boolean -l
+getsebool httpd_can_network_connect_db
+sudo setsebool httpd_can_network_connect_db on
+sudo setsebool -P httpd_can_network_connect_db on
+getsebool httpd_can_network_connect_db</pre><p>-P persists. Restore original value after practice; off disables the allowance.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="8"> Custom HTTP port</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo semanage port -l
+sudo semanage port -l | grep &#x27;^http_port_t&#x27;
+sudo semanage port -a -t http_port_t -p tcp 3131
+sudo semanage port -l | grep &#x27;^http_port_t&#x27;</pre><p>Check existing assignments including ranges first. Add only if available. Apache must separately listen on this port. Cleanup your own rule: semanage port -d -p tcp 3131.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="9"> Troubleshoot Apache</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo systemctl status httpd
+ls -Zd /srv/myweb
+ps -eZ | grep httpd
+sudo ausearch -m AVC -ts recent -i
+sudo ausearch -m AVC -c httpd -ts today
+sudo journalctl -u httpd -b
+curl -i http://localhost/</pre><p>AVC denial: scontext = process, tcontext = target, tclass = object class. Fix labels or appropriate policy allowance, not chmod 777 or disabling SELinux.</p></article><h2 id="s1">2. Firewall</h2><article><div class="bar"><h3><label><input type="checkbox" data-id="10"> Start and inspect</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo systemctl enable --now firewalld
+sudo firewall-cmd --state
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --get-default-zone
+sudo firewall-cmd --get-zones
+sudo firewall-cmd --get-services</pre><p>Choose actual active zone; public below is an example.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="11"> CA-3 rule exercise</label></h3><button onclick="copy(this)">Copy</button></div><pre>zone=public
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --add-service=https
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --add-port=514/udp
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --remove-service=ftp
+sudo firewall-cmd --reload
+sudo firewall-cmd --zone=&quot;$zone&quot; --list-all
+sudo firewall-cmd --permanent --zone=&quot;$zone&quot; --list-all</pre><p>Permanent saves; reload activates saved rules. HTTPS present, 514/udp present, FTP absent. Replace public with actual zone.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="12"> Add and remove custom port</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo firewall-cmd --permanent --zone=public --add-port=8080/tcp
+sudo firewall-cmd --reload
+sudo firewall-cmd --zone=public --query-port=8080/tcp
+# Cleanup if you added it:
+sudo firewall-cmd --permanent --zone=public --remove-port=8080/tcp
+sudo firewall-cmd --reload</pre><p>TCP and UDP are separate. Query returns yes/no. Without --permanent, changes are runtime only.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="13"> Verify services and listeners</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo firewall-cmd --zone=public --list-services
+sudo firewall-cmd --zone=public --list-ports
+sudo firewall-cmd --zone=public --query-service=https
+sudo ss -lntu</pre><p>ss: -l listening, -n numeric, -t TCP, -u UDP. Firewall does not start a service.</p></article><h2 id="s2">3. LVM</h2><article><div class="bar"><h3><label><input type="checkbox" data-id="14"> Inspect storage</label></h3><button onclick="copy(this)">Copy</button></div><pre>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+lsblk -f
+sudo pvs
+sudo vgs
+sudo lvs</pre><p>Never initialize your OS disk. /dev/sdb is the previously used 2 GiB lab disk; use a fresh empty disk for a new exercise.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="15"> Create PV, VG, LV</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo pvcreate /dev/sdb
+sudo vgcreate ybackup /dev/sdb
+sudo lvcreate -L 1G -n lvarchive ybackup
+sudo pvs
+sudo vgs
+sudo lvs</pre><p>Fresh empty disk only. -L size, -n name. Exam variant: 5G initial LV on sufficiently large disk. Rename accidental lvol0: lvrename ybackup lvol0 lvarchive.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="16"> Format and mount</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo mkfs.xfs /dev/ybackup/lvarchive
+sudo mkdir -p /backup
+sudo mount /dev/ybackup/lvarchive /backup
+df -hT /backup
+findmnt --mountpoint /backup
+sudo blkid /dev/ybackup/lvarchive</pre><p>Formatting destroys existing filesystem data. -h human readable; -T filesystem type.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="17"> Permanent mount</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo nano /etc/fstab
+# Add using actual UUID from blkid:
+# UUID=YOUR_UUID /backup xfs defaults 0 0
+sudo systemctl daemon-reload
+sudo findmnt --verify
+sudo umount /backup
+sudo mount /backup
+findmnt --mountpoint /backup
+df -hT /backup</pre><p>Six fields: source, mountpoint, type, options, dump, fsck. defaults (with s), umount (not unmount).</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="18"> Extend LV and XFS</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo vgs
+sudo lvextend -L +512M /dev/ybackup/lvarchive
+sudo lvs
+sudo xfs_growfs /backup
+df -hT /backup</pre><p>Our lab: 1G → 1.5G. Exam: +2G takes 5G to 7G; -L 8G sets final size to 8G. Check VFree. XFS must be mounted; cannot shrink. Alternative lvextend -r -L +512M (do not run both).</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="19"> fdisk alternative (fresh disk)</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo fdisk /dev/sdc
+# g (new GPT), n, Enter, Enter, +1G, p, w
+lsblk
+sudo mkfs.xfs /dev/sdc1
+sudo mkdir -p /backup2
+sudo mount /dev/sdc1 /backup2
+sudo blkid /dev/sdc1
+df -hT /backup2</pre><p>Only on confirmed empty disk. Add UUID entry for /backup2 as above. For fdisk + LVM, use pvcreate /dev/sdc1 INSTEAD of mkfs.xfs. Optional growpart /dev/sdc 1 then xfs_growfs /backup2 grows to available contiguous space.</p></article><h2 id="s3">4. System tuning</h2><article><div class="bar"><h3><label><input type="checkbox" data-id="20"> TuneD profiles</label></h3><button onclick="copy(this)">Copy</button></div><pre>sudo dnf install tuned
+sudo systemctl enable --now tuned
+tuned-adm list
+tuned-adm recommend
+sudo tuned-adm profile balanced
+tuned-adm active
+sudo tuned-adm verify</pre><p>Use the profile asked in the exam; balanced is an example. For recommended profile, apply the name printed by recommend.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="21"> Process priority</label></h3><button onclick="copy(this)">Copy</button></div><pre>nice -n 5 sleep 180 &amp;
+pid=$!
+ps -o pid,ni,comm -p &quot;$pid&quot;
+renice -n 10 -p &quot;$pid&quot;
+ps -o pid,ni,comm -p &quot;$pid&quot;
+kill &quot;$pid&quot;</pre><p>NI ranges -20 to 19; lower means more scheduling preference. nice -n adjusts relative to inherited niceness; renice sets absolute value. $! = background PID. Lowering NI usually needs sudo.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="22"> Inspect processes</label></h3><button onclick="copy(this)">Copy</button></div><pre>ps -eo pid,ni,comm --sort=ni
+top
+# Press q to exit top</pre><p>PID identifies process; NI is niceness. TuneD changes system-wide profile; renice changes one process.</p></article><article><div class="bar"><h3><label><input type="checkbox" data-id="23"> Optional: persistent kernel setting</label></h3><button onclick="copy(this)">Copy</button></div><pre>sysctl vm.swappiness
+sudo sysctl -w vm.swappiness=20
+sudo nano /etc/sysctl.d/99-lab-tuning.conf
+# Add: vm.swappiness = 20
+sudo sysctl --system
+sysctl vm.swappiness</pre><p>Extra practice, not confirmed exam requirement. Record original value first; remove your lab file and restore original value after practice. -w changes runtime; config persists.</p></article><h2>Last-minute recall</h2><article><p><b>SELinux:</b> getenforce → semanage → restorecon → ls -Z → ausearch</p><p><b>Firewall:</b> active zone → permanent rule → reload → list-all</p><p><b>LVM:</b> lsblk → PV → VG → LV → mkfs → mount → fstab → lvextend → xfs_growfs</p><p><b>Tuning:</b> tuned-adm list/recommend → profile → active → verify; nice → renice → ps</p></article><small>Based on the four topics and exercises discussed in chat. Optional variants are marked; exact exam questions are not verified.</small></main><script>const boxes=[...document.querySelectorAll('input[type=checkbox]')];function update(){document.getElementById('progress').textContent=boxes.filter(x=>x.checked).length+' / '+boxes.length+' command groups revised';}boxes.forEach(x=>{try{x.checked=localStorage.getItem('ca3-'+x.dataset.id)==='1'}catch(e){}x.onchange=()=>{try{localStorage.setItem('ca3-'+x.dataset.id,x.checked?'1':'0')}catch(e){}update()}});update();async function copy(b){const t=b.closest('article').querySelector('pre').innerText;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){b.textContent='Select text';return}}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)}</script></html>

@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Red Hat Storage Lab — Revision Notes</title><style>body{font:16px/1.65 system-ui,sans-serif;background:#f1f5f9;color:#172334;margin:0}main{max-width:950px;margin:auto;padding:24px}header,section{background:white;border:1px solid #dbe3ed;border-radius:12px;padding:24px;margin-bottom:18px}header{background:#142b45;color:white}h1{line-height:1.2}h2{color:#174e78;border-bottom:2px solid #e4edf5;padding-bottom:8px}h3{margin-bottom:6px}pre{background:#172334;color:#e7f3ff;padding:16px;border-radius:8px;overflow:auto;font-size:14px;white-space:pre-wrap}code{font-family:Consolas,monospace}table{border-collapse:collapse;width:100%}td,th{border:1px solid #dbe3ed;padding:9px;text-align:left}th{background:#eaf1f8}a{color:#17669b}header a{color:#bde6ff}.warn{background:#fff4df;border-left:4px solid #c77b13;padding:12px}.flow{background:#eaf4fb;padding:14px;font-weight:bold;text-align:center}button{cursor:pointer;border:1px solid #9eb3c8;border-radius:6px;padding:6px 12px;background:white}details{border-bottom:1px solid #ddd;padding:10px}summary{cursor:pointer;font-weight:600}@media print{body{background:white}main{padding:0}section,header{border:0}pre{background:#eee;color:black}button,nav{display:none}details{break-inside:avoid}}</style><main><header><small>RED HAT LINUX • PRACTICAL REVISION</small><h1>Disk partitioning, LVM &amp; XFS</h1><p>Beginner-friendly commands, explanations, troubleshooting and exam revision. Based on our 2 GiB VirtualBox lab and the original 5 GiB exam task.</p><nav><a href="#basics">Basics</a> · <a href="#lvm">LVM lab</a> · <a href="#exam">Exam sizes</a> · <a href="#fdisk">fdisk</a> · <a href="#errors">Errors</a> · <a href="#quick">Cheat sheet</a> · <a href="#viva">Viva</a></nav></header>
+<section id="basics"><h2>01 / Disk basics and setup</h2><p>Power off the VM with <code>poweroff</code>. In VirtualBox, open VM Settings → Storage → SATA controller → Add hard disk → Create VDI → Dynamically allocated → 2 GiB for our lab (10 GiB for the exam). Attach and start the VM. A dynamic disk grows on the host as data is written.</p><pre>lsblk
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+lsblk -f
+fdisk -l</pre><p><code>lsblk</code> lists block devices; <code>-o</code> selects columns; <code>-f</code> shows filesystem details; <code>fdisk -l</code> lists partition tables.</p><pre>sda          10G disk
+├─sda1        1M part
+├─sda2        2G part /boot
+└─sda3        8G part
+  ├─rhel-root 7G lvm  /
+  └─rhel-swap 1G lvm  [SWAP]
+sdb           2G disk
+sr0        1024M rom</pre><table><tr><th>Field</th><th>Meaning</th></tr><tr><td>NAME / MAJ:MIN</td><td>Device name / kernel device identifiers</td></tr><tr><td>RM / RO</td><td>Removable / read-only flags (1 yes, 0 no)</td></tr><tr><td>SIZE / TYPE</td><td>Capacity / disk, part, lvm or rom</td></tr><tr><td>FSTYPE / MOUNTPOINTS</td><td>Filesystem type / attached directory</td></tr></table><p>sda is the OS disk; sda1 is likely BIOS boot, sda2 holds boot files, sda3 backs the rhel LVM group. Root (/) contains the main filesystem; swap supports memory; sr0 is a virtual optical drive.</p><div class="warn">Never format or initialize the OS disk. Confirm the spare disk is empty with lsblk -f and wipefs -n /dev/sdb before using it. Device names may differ. These are fresh-lab instructions, not commands to rerun on existing storage.</div><p class="flow">Disk → PV → VG → LV → XFS → Mount point</p><table><tr><th>Term</th><th>Meaning</th></tr><tr><td>PV</td><td>Physical volume: disk or partition initialized for LVM</td></tr><tr><td>VG</td><td>Volume group: pooled storage from PVs</td></tr><tr><td>LV</td><td>Logical volume: block device allocated from VG</td></tr><tr><td>XFS</td><td>Filesystem organizing files and directories</td></tr><tr><td>Mount point</td><td>Directory providing access to the filesystem</td></tr></table></section>
+<section id="lvm"><h2>02 / LVM practical — our 2 GiB disk</h2><h3>1. Initialize the physical volume</h3><pre>pvcreate /dev/sdb
+pvs
+pvdisplay</pre><p>pvcreate initializes the empty disk for LVM; pvs summarizes PVs; pvdisplay gives details.</p><h3>2. Create the storage pool</h3><pre>vgcreate ybackup /dev/sdb
+vgs
+vgdisplay</pre><p>ybackup is the VG name; /dev/sdb supplies storage. VSize is total capacity; VFree is unallocated capacity; #PV and #LV count volumes.</p><h3>3. Allocate a 1 GiB logical volume</h3><pre>lvcreate -L 1G -n lvarchive ybackup
+lvs
+lvdisplay</pre><p>-L specifies size; -n specifies name; ybackup is the source VG. The LV path is /dev/ybackup/lvarchive.</p><h3>Optional: rename an automatically named LV</h3><pre>lvrename ybackup lvol0 lvarchive</pre><p>We omitted -n and created lvol0 automatically. This command renames it; skip if already named correctly.</p><h3>4. Format the new LV</h3><pre>mkfs.xfs /dev/ybackup/lvarchive
+lsblk -f</pre><p>mkfs.xfs creates an XFS filesystem. Formatting can erase data; only use it on the intended new LV.</p><h3>5. Create a mount point and attach storage</h3><pre>mkdir -p /backup
+mount /dev/ybackup/lvarchive /backup
+findmnt --mountpoint /backup
+df -hT /backup</pre><p>mkdir -p creates missing directories and tolerates existing ones. mount attaches the source device to the destination directory. findmnt confirms the exact mount; df -hT reports human-readable filesystem capacity and type.</p><h3>6. Obtain the UUID</h3><pre>blkid /dev/ybackup/lvarchive</pre><p>Our UUID was <code>3e5d9f4b-fb5a-45fa-b6e6-7948667f58d6</code>. Use your actual UUID in every new lab.</p><h3>7. Configure permanent mounting</h3><pre>cp /etc/fstab /etc/fstab.bak
+nano /etc/fstab</pre><p>Add one entry (do not replace existing OS entries):</p><pre>UUID=3e5d9f4b-fb5a-45fa-b6e6-7948667f58d6 /backup xfs defaults 0 0</pre><table><tr><th>Field</th><th>Purpose</th></tr><tr><td>UUID=...</td><td>Filesystem identifier</td></tr><tr><td>/backup</td><td>Mount directory</td></tr><tr><td>xfs</td><td>Filesystem type</td></tr><tr><td>defaults</td><td>Standard mount options</td></tr><tr><td>0</td><td>No dump backup</td></tr><tr><td>0</td><td>No boot-time fsck check</td></tr></table><p>Nano: Ctrl+O, Enter, Ctrl+X. Vi alternative: i, edit, Esc, :wq, Enter.</p><h3>8. Reload and test</h3><pre>systemctl daemon-reload
+findmnt --verify
+umount /backup
+mount /backup
+findmnt --mountpoint /backup
+df -hT /backup</pre><p>daemon-reload regenerates systemd mount units. umount detaches the filesystem (leave /backup first if busy). mount /backup reads fstab. Fix any errors before rebooting. mount -a is another way to test configured automatic mounts.</p><h3>9. Extend the LV and then the filesystem</h3><pre>vgs
+lvextend -L +512M /dev/ybackup/lvarchive
+lvs
+df -hT /backup
+xfs_growfs /backup
+lvs
+df -hT /backup</pre><p>Check VFree first. +512M adds 512 MiB. xfs_growfs expands the mounted XFS filesystem to use the larger LV. XFS cannot be shrunk.</p><table><tr><th>Stage</th><th>LV</th><th>XFS capacity (approx.)</th></tr><tr><td>Initial</td><td>1 GiB</td><td>1 GiB</td></tr><tr><td>After lvextend</td><td>1.5 GiB</td><td>1 GiB</td></tr><tr><td>After xfs_growfs</td><td>1.5 GiB</td><td>1.5 GiB</td></tr></table><p>Alternative to the two growth commands: <code>lvextend -r -L +512M /dev/ybackup/lvarchive</code>. Do not run both methods for the same extension.</p><h3>10. Final verification</h3><pre>pvs
+vgs
+lvs
+lsblk -f
+findmnt --mountpoint /backup
+df -hT /backup</pre><p>Expected result: ybackup/lvarchive, 1.5 GiB, XFS, permanently mounted at /backup. The final successful mount and extension were not yet confirmed by terminal output in our conversation.</p></section>
+<section id="exam"><h2>03 / Original Question 9 — exam sizes</h2><p>Use a confirmed empty disk of at least 10 GiB for this example. Follow the same LVM sequence but create a 5 GiB LV instead of 1 GiB.</p><pre>lvcreate -L 5G -n lvarchive ybackup
+# Format, mount and configure fstab as above.
+vgs
+lvextend -L +2G /dev/ybackup/lvarchive
+xfs_growfs /backup
+# To make the LV exactly 8 GiB:
+lvextend -L 8G /dev/ybackup/lvarchive
+xfs_growfs /backup</pre><table><tr><th>Option</th><th>Result from 7 GiB</th></tr><tr><td>-L 8G</td><td>Final size 8 GiB</td></tr><tr><td>-L +1G</td><td>Add 1 GiB → 8 GiB</td></tr><tr><td>-L +8G</td><td>Add 8 GiB → 15 GiB (if space permits)</td></tr></table></section>
+<section id="fdisk"><h2>04 / Traditional partitioning with fdisk</h2><p class="flow">Disk → Partition → XFS → Mount point</p><p>Use a separate new empty 2 GiB disk, assumed /dev/sdc. Do not overwrite /dev/sdb, which already holds LVM.</p><pre>lsblk -f
+wipefs -n /dev/sdc
+fdisk /dev/sdc</pre><table><tr><th>Interactive input</th><th>Meaning</th></tr><tr><td>m</td><td>Help</td></tr><tr><td>g</td><td>Create GPT partition table (empty disk only)</td></tr><tr><td>n</td><td>New partition</td></tr><tr><td>Enter</td><td>Default partition number</td></tr><tr><td>Enter</td><td>Default first sector</td></tr><tr><td>+1G</td><td>Allocate 1 GiB</td></tr><tr><td>p</td><td>Print partition table</td></tr><tr><td>w</td><td>Write changes and exit</td></tr><tr><td>q</td><td>Quit without saving (alternative to w)</td></tr></table><pre>lsblk
+mkfs.xfs /dev/sdc1
+mkdir -p /backup2
+mount /dev/sdc1 /backup2
+blkid /dev/sdc1
+nano /etc/fstab</pre><p>Add the actual UUID of sdc1:</p><pre>UUID=YOUR_ACTUAL_UUID /backup2 xfs defaults 0 0</pre><pre>systemctl daemon-reload
+findmnt --verify
+umount /backup2
+mount /backup2
+findmnt --mountpoint /backup2
+df -hT /backup2</pre><h3>Grow a traditional partition</h3><pre>growpart /dev/sdc 1
+lsblk
+xfs_growfs /backup2
+df -hT /backup2</pre><p>growpart (if installed; on RHEL typically cloud-utils-growpart) grows partition 1 into contiguous free space, normally to its maximum available size. Confirm lsblk shows the larger partition before growing XFS. This does not guarantee an exact 512 MiB increase.</p><h3>fdisk + LVM together</h3><p class="flow">Disk → Partition → PV → VG → LV → XFS → Mount point</p><p>On a separate fresh partition, instead of formatting it directly, initialize it as a PV. Optionally set its partition type to Linux LVM using fdisk t and the listed type. The existing Red Hat sda3 is an example of partition-backed LVM.</p><pre>pvcreate /dev/sdc1
+vgcreate myvg /dev/sdc1
+lvcreate -L 512M -n mylv myvg
+mkfs.xfs /dev/myvg/mylv</pre><div class="warn">This is an alternative exercise on a fresh partition, not a continuation on the formatted /backup2 partition.</div><table><tr><th>Traditional partitioning</th><th>LVM</th></tr><tr><td>fdisk creates partitions</td><td>pvcreate, vgcreate, lvcreate allocate logical storage</td></tr><tr><td>Normally needs adjacent free space to grow</td><td>Can allocate from free VG extents across PVs</td></tr><tr><td>No pooled disks or LVM snapshots</td><td>Supports pooling and snapshots</td></tr><tr><td>growpart then xfs_growfs</td><td>lvextend then xfs_growfs</td></tr><tr><td>mkfs.xfs, mount, fstab</td><td>Same filesystem and mount commands</td></tr></table></section>
+<section id="errors"><h2>05 / Errors we encountered</h2><table><tr><th>Wrong</th><th>Correct / reason</th></tr><tr><td>b1kid</td><td>blkid (lowercase L, not 1)</td></tr><tr><td>unmount /backup</td><td>umount /backup</td></tr><tr><td>default in fstab</td><td>defaults — missing s caused XFS unknown parameter error</td></tr><tr><td>lvcreate -L 1G lvarchive ybackup</td><td>lvcreate -L 1G -n lvarchive ybackup — missing -n</td></tr><tr><td>LV grew but df did not</td><td>Run xfs_growfs on the mounted filesystem</td></tr><tr><td>Insufficient free space</td><td>Check vgs VFree; add capacity or choose smaller size</td></tr></table><p>For mount errors inspect <code>findmnt --verify</code> and <code>dmesg | tail</code>. Check UUID, mount directory and options. Never reboot with a known broken fstab entry.</p></section>
+<section id="quick"><h2>06 / Quick revision command sequence</h2><p>Fresh empty disk only. Run step by step, verify results and edit fstab manually.</p><pre>lsblk -f
+pvcreate /dev/sdb
+pvs
+vgcreate ybackup /dev/sdb
+vgs
+lvcreate -L 1G -n lvarchive ybackup
+lvs
+mkfs.xfs /dev/ybackup/lvarchive
+mkdir -p /backup
+mount /dev/ybackup/lvarchive /backup
+blkid /dev/ybackup/lvarchive
+nano /etc/fstab
+# Add UUID=YOUR_UUID /backup xfs defaults 0 0
+systemctl daemon-reload
+findmnt --verify
+umount /backup
+mount /backup
+findmnt --mountpoint /backup
+df -hT /backup
+vgs
+lvextend -L +512M /dev/ybackup/lvarchive
+xfs_growfs /backup
+pvs
+vgs
+lvs
+lsblk -f
+findmnt --mountpoint /backup
+df -hT /backup</pre><p>Other inspection commands: <code>free -h</code> shows RAM and swap; <code>swapon --show</code> shows active swap.</p></section>
+<section id="viva"><h2>07 / Viva — click to reveal answers</h2>
+<details><summary>1. What is LVM?</summary><p>Logical Volume Manager; flexible storage allocation.</p></details>
+<details><summary>2. What are PV, VG and LV?</summary><p>Initialized storage, pooled storage, and allocated block device respectively.</p></details>
+<details><summary>3. What makes a mount survive reboot?</summary><p>The correct entry in /etc/fstab.</p></details>
+<details><summary>4. What does mkfs.xfs do?</summary><p>Creates an XFS filesystem.</p></details>
+<details><summary>5. What is UUID and how do you find it?</summary><p>Universally Unique Identifier; use blkid.</p></details>
+<details><summary>6. Why daemon-reload?</summary><p>Reloads systemd configuration and regenerates mount units.</p></details>
+<details><summary>7. Which command checks free VG space?</summary><p>vgs; look at VFree.</p></details>
+<details><summary>8. Why grow XFS after lvextend?</summary><p>The LV and filesystem are separate layers; both must grow.</p></details>
+<details><summary>9. Can XFS shrink?</summary><p>No.</p></details>
+<details><summary>10. Difference between -L 8G and -L +8G?</summary><p>Final size versus additional size.</p></details>
+<details><summary>11. lsblk vs df -hT?</summary><p>Block device structure versus filesystem capacity and type.</p></details>
+<details><summary>12. What does lvextend -r do?</summary><p>Extends the LV and resizes its filesystem.</p></details>
+<details><summary>13. Can LVM use multiple disks?</summary><p>Yes, a VG can pool multiple PVs.</p></details>
+<details><summary>14. What does fdisk do?</summary><p>Creates and manages disk partition tables.</p></details>
+<details><summary>15. Can fdisk and LVM work together?</summary><p>Yes, initialize a partition as a PV.</p></details>
+<details><summary>16. What does w do in fdisk?</summary><p>Writes partition changes and exits.</p></details>
+<details><summary>17. What is the correct mount option?</summary><p>defaults, not default.</p></details>
+<details><summary>18. What is the difference between mount and umount?</summary><p>Attach versus detach a filesystem.</p></details>
+<p><button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">Reveal all</button> <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">Hide all</button></p></section><footer>Red Hat storage revision • Offline study guide • <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true);window.print()">Print / Save as PDF</button></footer></main><script>document.querySelectorAll('pre').forEach(p=>{let b=document.createElement('button');b.textContent='Copy commands';b.onclick=async()=>{try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied';}catch(e){let r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected — press Ctrl+C';}};p.before(b);});</script></html>

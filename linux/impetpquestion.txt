@@ -1,0 +1,105 @@
+1. write the cmd to display the username, uid, primary gid, and suplementary groups of the currently logged in user
+ also write the name of the linux file that stores encrypted user password information and explain why this file has restricted access.
+
+2. create a new user named labuser with /bin/bash as the login shell and /home/labuser as the home directory. set the password for the user 
+. finally remove the user account and its home directory
+
+3. a file has the permission -rw-r------ explain the read, write, and execute permissions avilable to the ownner, group members, and others
+then write the numeric command to set these permission on a file named report.txt
+
+4. display the mac address and ip address of the network  interface ens160 check the connectivity of the host 10.10.10.1 by sending 
+exactly 5 icmp echo requests, finally display the current ipv4 routing table
+
+5. create a gzip-compressed archive named logs_backup.tar.gz containing the directory /var/log/myapp. display the name of the files stored
+inside the archive without extracting them. then extract the archive into /opt/restore, createing the destination directory if necessary.
+
+6. create a group named testers and add the existing user neha to this group while preserving her existing supplementary group members 
+verify the group membership . create the directory /testing, assign testers as its group owner, and set its permission so that the owner 
+and group have read , write and execute access while others have no access enable setgid on the directory so that newly created files and
+subdirectories inherit its group ownership
+
+7. using nmcli create an ethernet connection named inet on interface ens160 with static ip addr: 172.16.20.25/24 gateway 172.16.20.1 and
+ dns server 1.1.1.1 activate the connection and verify its configuration. then permanently set the system hostname to labserver.example.command
+ and verify the hostname
+
+8. write the bash script namde file_report.sh that accepts a directory path as its command-line argument if the argument is missing
+display a suitable error management and exit with a non-zero status. otherwise use a for loop to process every .log file in the 
+specified directory and 
+
+9. 
+a new 12 bg disk /sr/sdb has been added to linx server create a lvm phyical volume
+create a volume group named ybackup and create a logical volume named lvarchive if size 5 gb formart the logical volume with the xfs
+file system and mount it persistenly at /backup later increase the logical volume with xfs filesystem and mount it persistenly 
+
+
+10. on a linux server using firewall display the current active zone and its associated interface permanently allow the https service and 
+permanently open udp port 514 .remove the ftp servie from the relevant zone permanent configuration reload the firewall and verify the 
+resulting rules finally configure the user neha to execute adminstravtive command using sudo by safely editing the sudoes configuration
+verify the user sudo privileges
+
+
+ca - 3 topic pratical 
+selinux , firewall
+
+lvm, system tuining 
+
+
+
+# 1. Identify disk
+lsblk
+
+# 2. Create Physical Volume
+pvcreate /dev/sdb
+pvs
+
+# 3. Create Volume Group
+vgcreate ybackup /dev/sdb
+vgs
+
+# 4. Create Logical Volume
+lvcreate -L 1G -n lvarchive ybackup
+lvs
+
+# 5. Create filesystem
+mkfs.xfs /dev/ybackup/lvarchive
+
+# 6. Create mount point
+mkdir -p /backup
+
+# 7. Temporary mount
+mount /dev/ybackup/lvarchive /backup
+
+# 8. Find UUID
+blkid /dev/ybackup/lvarchive
+
+# 9. Permanent mount configuration
+nano /etc/fstab
+
+# Add the following entry with actual UUID:
+# UUID=YOUR_UUID /backup xfs defaults 0 0
+
+# 10. Reload and test
+systemctl daemon-reload
+umount /backup
+mount /backup
+
+# 11. Verify
+findmnt --mountpoint /backup
+df -hT /backup
+
+# 12. Check free space
+vgs
+
+# 13. Extend logical volume
+lvextend -L +512M /dev/ybackup/lvarchive
+
+# 14. Grow filesystem
+xfs_growfs /backup
+
+# 15. Final verification
+pvs
+vgs
+lvs
+lsblk -f
+findmnt --mountpoint /backup
+df -hT /backup
